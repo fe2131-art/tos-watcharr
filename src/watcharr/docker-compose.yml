@@ -1,0 +1,136 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Official Watcharr image
+    # (sbondco/watcharr on
+    # Docker Hub, the project's
+    # own image; its OCI labels
+    # name the upstream GitHub
+    # repository as source),
+    # version-pinned to the
+    # v4.5.1 tag for amd64 and
+    # arm64 (verified from the
+    # Docker Hub and registry
+    # APIs), not latest. The
+    # image is bundled
+    # unmodified. Watcharr is
+    # GPL-3.0 licensed, bundled
+    # dependencies under their
+    # own licences, and the
+    # Watcharr name is a
+    # trademark of its owner
+    # (see the .lang, disclosed
+    # in all 26 languages). It
+    # tracks watched movies,
+    # TV shows and anime in one
+    # container on this one
+    # port, using embedded
+    # SQLite. No external
+    # database is used.
+    image: sbondco/watcharr:v4.5.1
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # Official layout: /data
+    # holds everything that
+    # must persist: the SQLite
+    # database (watcharr.db),
+    # the generated config
+    # (watcharr.json, including
+    # the randomly generated
+    # JWT secret), the log and
+    # cached images, all inside
+    # the TOS app data folder.
+    # Privacy: anyone who can
+    # read the app data folder
+    # can read the watch lists,
+    # accounts, settings and
+    # JWT secret; protect and
+    # back it up. Deleting the
+    # app data folder deletes
+    # them (disclosed in all
+    # 26 languages).
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/data:/data
+    # Web interface only (3080
+    # inside the container) at
+    # http://<NAS>:18368/.
+    # Create the first account
+    # immediately after first
+    # start: the first user
+    # becomes admin. Then
+    # disable signup in the
+    # server settings; until
+    # then anyone who can reach
+    # the port can register.
+    # There is no fixed or
+    # packaged password; the
+    # JWT secret is generated
+    # randomly on first start
+    # into watcharr.json. The
+    # HTTP is unencrypted, so
+    # use it only on a trusted
+    # LAN and never expose it
+    # to the internet (see the
+    # .lang, disclosed in all
+    # 26 languages). Only this
+    # one host port is
+    # published.
+    ports:
+      - "18368:3080"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - WATCHARR_DATA=/data
+    # user: "0:0" is DELIBERATE.
+    # The image declares no
+    # user (root is its own
+    # default) and must write
+    # the database, generated
+    # config, log and cached
+    # images in /data, whose
+    # ownership the package
+    # cannot assume. This root
+    # reason is disclosed in
+    # the .lang in all 26
+    # languages and in the
+    # submission Remarks.
+    # Third-party API
+    # disclosure: search and
+    # discover send the user's
+    # queries to TMDB
+    # (api.themoviedb.org)
+    # using the built-in
+    # default TMDB key unless
+    # the admin sets their own
+    # key in server settings,
+    # and poster images are
+    # fetched from TMDB.
+    # Jellyfin, Plex, Trakt,
+    # IGDB/Twitch and
+    # Sonarr/Radarr are only
+    # contacted if the admin
+    # configures them. This is
+    # disclosed in the .lang
+    # in all 26 languages.
+    user: "0:0"
+    healthcheck:
+      # HTTP probe of the web UI
+      # over busybox wget
+      # (present in the Alpine
+      # image; verified live:
+      # exit 0 against the
+      # running server, exit 1
+      # against a wrong port).
+      # Proxy variables are
+      # removed so they cannot
+      # divert the probe.
+      test: ["CMD-SHELL", "unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY; wget -q -O /dev/null http://127.0.0.1:3080/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+x-app-meta:
+  web:
+    port: 18368
+    protocol: http
