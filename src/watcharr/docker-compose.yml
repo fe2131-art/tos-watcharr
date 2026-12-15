@@ -81,19 +81,11 @@ services:
     environment:
       - TZ=${TZ:-Asia/Shanghai}
       - WATCHARR_DATA=/data
-    # user: "0:0" is DELIBERATE.
-    # The image declares no
-    # user (root is its own
-    # default) and must write
-    # the database, generated
-    # config, log and cached
-    # images in /data, whose
-    # ownership the package
-    # cannot assume. This root
-    # reason is disclosed in
-    # the .lang in all 26
-    # languages and in the
-    # submission Remarks.
+    # V1 remediation 2026-12-15 (campaign batch B4): runs as the
+    # unprivileged uid 1000. The image declares no user; all
+    # writes (database, generated config, log, cached images)
+    # land in /data, the TOS app data folder, which the
+    # installer chowns to this UID.
     # Third-party API
     # disclosure: search and
     # discover send the user's
@@ -112,7 +104,7 @@ services:
     # configures them. This is
     # disclosed in the .lang
     # in all 26 languages.
-    user: "0:0"
+    user: "1000:1000"
     healthcheck:
       # HTTP probe of the web UI
       # over busybox wget
